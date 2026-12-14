@@ -708,6 +708,70 @@
       .winner-screen h2, .winner-confetti span { animation: none; }
       .winner-confetti { display: none; }
     }
+      .cover-overlay {
+      overflow: auto;
+      box-sizing: border-box;
+      padding: 80px 18px 32px;
+      background:
+        radial-gradient(ellipse at 83% 22%, #ffe5a780 0, transparent 12%),
+        linear-gradient(178deg, #10213c 1%, #294b65 35%, #b77e79 47%,
+          #377680 47.4%, #154858 69%, #a1c9c0 73%, #ecf0d8 74%,
+          #d9b289 74.7%, #8f674f 100%);
+    }
+    .cover-card {
+      width: min(470px, 100%);
+      box-sizing: border-box;
+      background: linear-gradient(155deg, #fff8e7, #eed6ad);
+      color: #183e45;
+      border-color: #f9eed3;
+    }
+    .cover-icon-wrap {
+      width: 82px;
+      height: 82px;
+      margin: -62px auto 12px;
+      border-radius: 22px;
+    }
+    .cover-title { letter-spacing: .08em; }
+    .cover-holiday {
+      margin-bottom: 12px;
+      color: #7b2337;
+      font-weight: 700;
+      font-size: .85rem;
+    }
+    .btn-cover-secondary {
+      color: #fff8e7;
+      background: linear-gradient(#9f384b, #741f32);
+    }
+    .cover-lights {
+      position: absolute;
+      top: 0;
+      inset-inline: 0;
+      height: 40px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    .cover-lights::before {
+      content: "";
+      position: absolute;
+      top: -26px;
+      width: 100%;
+      height: 56px;
+      border-bottom: 2px solid #152d2a;
+      border-radius: 50%;
+    }
+    .cover-lights span {
+      width: 8px;
+      height: 12px;
+      margin-top: calc(6px + var(--drop));
+      border-radius: 50%;
+      background: var(--bulb);
+      box-shadow: 0 0 11px 2px var(--bulb);
+    }
+    @media (max-height: 460px) {
+      .cover-overlay { align-items: flex-start; }
+    }
   </style>
 </head>
 <body>
@@ -725,11 +789,31 @@
 
   <!-- NEW: Cover overlay -->
   <div id="coverOverlay" class="cover-overlay">
+    <div class="cover-lights" aria-hidden="true">
+      <span style="--bulb:#e95b68;--drop:0px"></span>
+      <span style="--bulb:#66da99;--drop:4px"></span>
+      <span style="--bulb:#ffd37c;--drop:9px"></span>
+      <span style="--bulb:#70def0;--drop:13px"></span>
+      <span style="--bulb:#e95b68;--drop:16px"></span>
+      <span style="--bulb:#66da99;--drop:19px"></span>
+      <span style="--bulb:#ffd37c;--drop:21px"></span>
+      <span style="--bulb:#70def0;--drop:23px"></span>
+      <span style="--bulb:#e95b68;--drop:23px"></span>
+      <span style="--bulb:#66da99;--drop:23px"></span>
+      <span style="--bulb:#ffd37c;--drop:21px"></span>
+      <span style="--bulb:#70def0;--drop:19px"></span>
+      <span style="--bulb:#e95b68;--drop:16px"></span>
+      <span style="--bulb:#66da99;--drop:13px"></span>
+      <span style="--bulb:#ffd37c;--drop:9px"></span>
+      <span style="--bulb:#70def0;--drop:4px"></span>
+      <span style="--bulb:#e95b68;--drop:0px"></span>
+    </div>
     <div class="cover-card">
       <div class="cover-icon-wrap">
         <img src="https://lolli-lab.github.io/Christmas-fam-feud/apple-touch-icon.png" alt="Christmas Feud icon" />
       </div>
       <div class="cover-title">Sandbridge Family Feud</div>
+      <div class="cover-holiday">Christmas by the Sea · New Year’s Eve</div>
       <div class="cover-subtitle">
         Get your teams ready while the music plays.  
         Tap <strong>Play Music</strong> to start the soundtrack, then
