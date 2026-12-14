@@ -1473,8 +1473,8 @@
 
     const hostCues = {
       1: ["📹 Start recording", "Once the camera is rolling, say: “This round is for Kaleb and his shipmates aboard the USS Theodore Roosevelt.” Then have everyone say, “We love and miss you, Kaleb!”"],
-      5: ["🌈 Jamie and Mason, you’re up!", "Ask each child, “Can you tell me a color?” Give both children points, even for the same color. For any color off the board, use the 5-point button."],
-      6: ["🛻 Jackson and Liam, get your buzzers ready!", "Say, “Name a Monster Jam truck. Buzz in when you know one!” Let both boys buzz in. The first buzzer to light gets the first guess. Give the other boy the next guess, then open the round to everyone."]
+      5: ["Jamie and Mason, you’re up", ""],
+      6: ["Jackson and Liam, you’re up", ""]
     };
     const hostCue = document.getElementById("hostCue");
     const colorBonus = document.getElementById("colorBonus");
@@ -1498,7 +1498,9 @@
       const cue = hostCues[round.id];
       if (cue) {
         document.getElementById("cueTitle").textContent = cue[0];
-        document.getElementById("cueText").textContent = cue[1];
+        const cueText = document.getElementById("cueText");
+        cueText.textContent = cue[1];
+        cueText.hidden = !cue[1];
       }
       showBoard(!cue);
       questionEl.textContent = round.question;
