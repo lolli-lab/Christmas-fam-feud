@@ -772,6 +772,9 @@
     @media (max-height: 460px) {
       .cover-overlay { align-items: flex-start; }
     }
+      .game-music { margin: 8px 0 4px; }
+    #musicStatus:empty { display: none; }
+    #musicStatus { margin-left: 8px; color: #fff3d5; font-size: 0.8rem; }
   </style>
 </head>
 <body>
@@ -837,6 +840,10 @@
   <div class="frame">
     <div class="title">FAMILY FEUD</div>
     <div class="subtitle">SANDBRIDGE · NEW YEAR’S EVE</div>
+    <div class="game-music">
+      <button class="btn btn-skip" id="btnGameMusic" aria-pressed="false">♪ Cue Music</button>
+      <span id="musicStatus" role="status"></span>
+    </div>
   </div>
 
   <div class="content">
@@ -1596,31 +1603,44 @@
     const coverOverlay = document.getElementById("coverOverlay");
     const btnCoverMusic = document.getElementById("btnCoverMusic");
     const btnCoverStart = document.getElementById("btnCoverStart");
-    let bgMusicIsPlaying = false;
+    const btnGameMusic = document.getElementById("btnGameMusic");
+    const musicStatus = document.getElementById("musicStatus");
+
+    function syncMusicControls() {
+      const playing = !bgMusic.paused;
+      btnGameMusic.textContent = playing ? "■ Stop Music" : "♪ Cue Music";
+      btnGameMusic.setAttribute("aria-pressed", String(playing));
+      btnCoverMusic.textContent = playing ? "Music Playing…" : "Play Music";
+      btnCoverMusic.disabled = playing;
+    }
 
     function startBgMusic() {
-      if (bgMusicIsPlaying) return;
-      if (!bgMusic) return;
+      if (!bgMusic.paused) return;
+      musicStatus.textContent = "";
       bgMusic.currentTime = 0;
-      const p = bgMusic.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
-          // If playback is blocked, just don't mark as playing.
-        });
-      }
-      bgMusicIsPlaying = true;
-      btnCoverMusic.textContent = "Music Playing…";
-      btnCoverMusic.disabled = true;
+      bgMusic.play().catch(error => {
+        syncMusicControls();
+        if (error.name !== "AbortError") {
+          musicStatus.textContent = "Music couldn’t play. Tap Cue Music to retry.";
+        }
+      });
+      syncMusicControls();
     }
 
     function stopBgMusic() {
-      if (!bgMusic) return;
       bgMusic.pause();
       bgMusic.currentTime = 0;
-      bgMusicIsPlaying = false;
+      musicStatus.textContent = "";
+      syncMusicControls();
     }
 
+    bgMusic.addEventListener("playing", syncMusicControls);
+    bgMusic.addEventListener("pause", syncMusicControls);
     btnCoverMusic.addEventListener("click", startBgMusic);
+    btnGameMusic.addEventListener("click", () => {
+      if (bgMusic.paused) startBgMusic();
+      else stopBgMusic();
+    });
 
     btnCoverStart.addEventListener("click", () => {
       stopBgMusic();
