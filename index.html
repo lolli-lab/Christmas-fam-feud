@@ -630,6 +630,24 @@
     .host-cue h2 { margin-top:0; }
     #colorBonus { margin-top:12px; }
     #fmTimer { font-variant-numeric:tabular-nums; font-weight:bold; font-size:1.25rem; align-self:center; }
+      body.fm-revealing .fm-cell:not(.fm-revealed) input {
+      visibility: hidden;
+    }
+    body.fm-revealing .fm-cell:not(.fm-revealed)::after {
+      content: "Ready to reveal";
+      position: absolute;
+      inset: 26px 5px 5px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #154719;
+      color: #fff8dc;
+      font-size: 13px;
+    }
+    body.fm-revealing .fm-cell { position: relative; }
+    body.fm-revealing #fmHideP1,
+    body.fm-revealing #fmShowP1 { display: none; }
+    #fmRevealStatus { margin: 6px 0; }
   </style>
 </head>
 <body>
@@ -714,10 +732,13 @@
             <button class="btn btn-skip" id="fmStartTimer">Start 30 seconds</button>
             <button class="btn btn-reset" id="fmResetTimer">Reset timer</button>
           </div>
+          <p id="fmRevealStatus" role="status" hidden></p>
           <div id="fmQuestions"></div>
           <div class="buttons-row" style="margin-top:10px;">
             <button class="btn btn-skip" id="fmHideP1">Hide P1 answers</button>
             <button class="btn btn-skip" id="fmShowP1">Show P1 answers</button>
+            <button class="btn btn-skip" id="fmRevealNext">Start one-at-a-time reveal</button>
+            <button class="btn btn-skip" id="fmEditScores" hidden>Edit answers</button>
             <button class="btn btn-reset" id="fmReset">Reset Fast Money</button>
           </div>
         </div>
@@ -1679,26 +1700,39 @@
     }
 
     // ---- Fast Money logic ----
+    let fastMoneyReveals = null;
+    let nextReveal = 0;
+    const revealNextButton = document.getElementById("fmRevealNext");
+    const editScoresButton = document.getElementById("fmEditScores");
+    const revealStatus = document.getElementById("fmRevealStatus");
+
+    function fastMoneyScored() {
+      const fields = [...document.querySelectorAll(".fm-score")];
+      return fields.length === FAST_MONEY.length * 2 &&
+        fields.every(field => field.value !== "" && field.validity.valid);
+    }
+
     function recalcFastMoneyTotals() {
       let t1 = 0;
       let t2 = 0;
       document
         .querySelectorAll('.fm-score[data-player="1"]')
         .forEach(inp => {
+          if (fastMoneyReveals && !inp.closest(".fm-revealed")) return;
           const v = parseInt(inp.value, 10);
           if (!isNaN(v)) t1 += v;
         });
       document
         .querySelectorAll('.fm-score[data-player="2"]')
         .forEach(inp => {
+          if (fastMoneyReveals && !inp.closest(".fm-revealed")) return;
           const v = parseInt(inp.value, 10);
           if (!isNaN(v)) t2 += v;
         });
       document.getElementById("fmTotal1").textContent = t1;
       document.getElementById("fmTotal2").textContent = t2;
-      const scoreFields = [...document.querySelectorAll(".fm-score")];
-      const complete = scoreFields.length === FAST_MONEY.length * 2 &&
-        scoreFields.every(field => field.value !== "" && field.validity.valid);
+      const complete = fastMoneyScored() &&
+        (!fastMoneyReveals || nextReveal === fastMoneyReveals.length);
       document.getElementById("fmTotalCombined").textContent = t1 + t2;
       document.getElementById("fmCombinedTotal").hidden = !complete;
     }
@@ -1785,10 +1819,70 @@
       recalcFastMoneyTotals();
     }
 
+    function editFastMoney() {
+      fastMoneyReveals = null;
+      nextReveal = 0;
+      document.body.classList.remove("fm-revealing");
+      document.querySelectorAll(".fm-cell").forEach(cell => {
+        cell.classList.remove("fm-revealed");
+        cell.querySelectorAll("input").forEach(input => { input.readOnly = false; });
+      });
+      revealNextButton.disabled = false;
+      revealNextButton.textContent = "Start one-at-a-time reveal";
+      editScoresButton.hidden = true;
+      revealStatus.hidden = true;
+      recalcFastMoneyTotals();
+    }
+
+    function labelNextReveal() {
+      const player = nextReveal < FAST_MONEY.length ? 1 : 2;
+      const question = nextReveal % FAST_MONEY.length + 1;
+      revealNextButton.textContent = "Reveal Player " + player + " · Answer " + question;
+    }
+
+    revealNextButton.addEventListener("click", () => {
+      if (!fastMoneyReveals) {
+        if (!fastMoneyScored()) {
+          revealStatus.textContent = "Fill all ten point boxes first. Use 0 for an answer that earned no points.";
+          revealStatus.hidden = false;
+          return;
+        }
+        fastMoneyReveals = [
+          ...document.querySelectorAll(".fm-cell-p1"),
+          ...document.querySelectorAll(".fm-cell-p2")
+        ];
+        fastMoneyReveals.forEach(cell => {
+          cell.querySelectorAll("input").forEach(input => { input.readOnly = true; });
+        });
+        document.body.classList.remove("fm-hide-p1");
+        document.body.classList.add("fm-revealing");
+        editScoresButton.hidden = false;
+        revealStatus.hidden = true;
+        labelNextReveal();
+        recalcFastMoneyTotals();
+        return;
+      }
+
+      const cell = fastMoneyReveals[nextReveal++];
+      cell.classList.add("fm-revealed");
+      if (Number(cell.querySelector(".fm-score").value) > 0) playDing();
+      else playBuzz();
+      recalcFastMoneyTotals();
+
+      if (nextReveal === fastMoneyReveals.length) {
+        revealNextButton.textContent = "All answers revealed";
+        revealNextButton.disabled = true;
+      } else {
+        labelNextReveal();
+      }
+    });
+    editScoresButton.addEventListener("click", editFastMoney);
+
     document.getElementById("fmReset").addEventListener("click", () => {
       document.querySelectorAll(".fm-answer").forEach(i => (i.value = ""));
       document.querySelectorAll(".fm-score").forEach(i => (i.value = ""));
-      recalcFastMoneyTotals();
+      document.body.classList.remove("fm-hide-p1");
+      editFastMoney();
     });
 
     let timerInterval;
