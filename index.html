@@ -648,6 +648,66 @@
     body.fm-revealing #fmHideP1,
     body.fm-revealing #fmShowP1 { display: none; }
     #fmRevealStatus { margin: 6px 0; }
+      body {
+      background: radial-gradient(ellipse at top, #253e69, #101b34 64%, #080f21);
+    }
+    .frame {
+      background: linear-gradient(#16294a, #0b162c);
+      box-shadow: 0 -1px 16px #e8bd6644 inset;
+      border-bottom-width: 3px;
+    }
+    .title { color: #142343; border-color: #c39143; }
+    .question { background: linear-gradient(#203a61, #111f3a); }
+    .board {
+      border-color: #f4cc7e;
+      background: linear-gradient(#ffedc5, #dca959);
+    }
+    .board-inner {
+      background: radial-gradient(ellipse at top, #fff5d9, #f4d698 58%, #eac17a);
+    }
+    .panel { background: linear-gradient(#253c62, #142546); }
+    .winner-screen {
+      width: min(36rem, calc(100vw - 3rem));
+      box-sizing: border-box;
+      padding: 3rem 1.25rem;
+      text-align: center;
+      color: #fff3ce;
+      background: radial-gradient(ellipse at center, #243c6b, #101a32 72%);
+      border: 3px solid #ffd477;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 0 55px #ffcd64aa;
+    }
+    .winner-screen::backdrop { background: #080e20db; }
+    .winner-screen h2 {
+      position: relative;
+      margin: 0;
+      color: #ffdb86;
+      font-size: clamp(2rem, 7vw, 4rem);
+      text-shadow: 0 0 24px #ffbe5b;
+      animation: winner-glow 1.5s ease-in-out 4 alternate;
+    }
+    .winner-screen p { position: relative; font-weight: 800; font-size: 1.65rem; }
+    .winner-screen button { position: relative; }
+    .winner-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .winner-confetti span {
+      position: absolute;
+      top: -16px;
+      height: 11px;
+      width: 7px;
+      animation: winner-fall var(--fall) linear var(--delay) 2 both;
+    }
+    @keyframes winner-fall {
+      from { transform: translate(0, 0) rotate(0deg); }
+      to { transform: translate(var(--drift), 360px) rotate(630deg); }
+    }
+    @keyframes winner-glow {
+      to { text-shadow: 0 0 48px #ffdf8d; transform: scale(1.045); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .winner-screen h2, .winner-confetti span { animation: none; }
+      .winner-confetti { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -794,6 +854,13 @@
       </div>
     </div>
   </div>
+
+  <dialog id="winnerScreen" class="winner-screen" aria-labelledby="winnerTitle">
+    <div id="winnerConfetti" class="winner-confetti" aria-hidden="true"></div>
+    <h2 id="winnerTitle">Fast Money Winners!</h2>
+    <p><span id="winnerScore"></span> points</p>
+    <form method="dialog"><button class="btn btn-skip">Back to scores</button></form>
+  </dialog>
 
   <script>
     // ---- Question data: 12 normal rounds ----
@@ -1494,7 +1561,8 @@
     }
 
     const hostCues = {
-      1: ["📹 Start recording", "Once the camera is rolling, say: “This round is for Kaleb and his shipmates aboard the USS Theodore Roosevelt.” Then have everyone say, “We love and miss you, Kaleb!”"],
+
+      1: ["📹 Start recording", ""],
       5: ["Jamie and Mason, you’re up", ""],
       6: ["Jackson and Liam, you’re up", ""]
     };
@@ -1840,6 +1908,26 @@
       revealNextButton.textContent = "Reveal Player " + player + " · Answer " + question;
     }
 
+    function celebrateFastMoney() {
+      const total = Number(document.getElementById("fmTotalCombined").textContent);
+      if (total <= 200) return;
+
+      document.getElementById("winnerScore").textContent = total;
+      const confetti = document.getElementById("winnerConfetti");
+      const colors = ["#ffd477", "#fff3cf", "#65d5ec", "#f18aad", "#98e4b4"];
+      const pieces = Array.from({ length: 46 }, (_, index) => {
+        const piece = document.createElement("span");
+        piece.style.left = ((index * 37) % 100) + "%";
+        piece.style.backgroundColor = colors[index % colors.length];
+        piece.style.setProperty("--fall", (2.1 + (index % 7) * 0.19) + "s");
+        piece.style.setProperty("--delay", ((index % 13) * 0.08) + "s");
+        piece.style.setProperty("--drift", ((index % 9) * 11 - 44) + "px");
+        return piece;
+      });
+      confetti.replaceChildren(...pieces);
+      document.getElementById("winnerScreen").showModal();
+    }
+
     revealNextButton.addEventListener("click", () => {
       if (!fastMoneyReveals) {
         if (!fastMoneyScored()) {
@@ -1872,6 +1960,7 @@
       if (nextReveal === fastMoneyReveals.length) {
         revealNextButton.textContent = "All answers revealed";
         revealNextButton.disabled = true;
+        celebrateFastMoney();
       } else {
         labelNextReveal();
       }
