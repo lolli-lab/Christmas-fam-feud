@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Family Feud – Christmas Edition</title>
+  <title>Sandbridge Family Feud – 2026</title>
 
   <!-- Keep your iOS icon working -->
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="https://lolli-lab.github.io/Christmas-fam-feud/apple-touch-icon.png" />
   <meta name="theme-color" content="#b30000" />
 
   <style>
@@ -625,6 +625,11 @@
       font-size: 11px;
       color: #7b3f00;
     }
+  
+    .host-cue { padding: 28px 16px; text-align:center; font-size:1.15rem; }
+    .host-cue h2 { margin-top:0; }
+    #colorBonus { margin-top:12px; }
+    #fmTimer { font-variant-numeric:tabular-nums; font-weight:bold; font-size:1.25rem; align-self:center; }
   </style>
 </head>
 <body>
@@ -638,15 +643,15 @@
 
   <!-- NEW: Background music for cover screen -->
   <!-- NOTE: filename matches your iPad upload: bg-music.mp3.mp3 -->
-  <audio id="bgMusic" src="bg-music.mp3.mp3" preload="auto" loop></audio>
+  <audio id="bgMusic" src="https://lolli-lab.github.io/Christmas-fam-feud/bg-music.mp3.mp3" preload="auto" loop></audio>
 
   <!-- NEW: Cover overlay -->
   <div id="coverOverlay" class="cover-overlay">
     <div class="cover-card">
       <div class="cover-icon-wrap">
-        <img src="apple-touch-icon.png" alt="Christmas Feud icon" />
+        <img src="https://lolli-lab.github.io/Christmas-fam-feud/apple-touch-icon.png" alt="Christmas Feud icon" />
       </div>
-      <div class="cover-title">Christmas Feud</div>
+      <div class="cover-title">Sandbridge Family Feud</div>
       <div class="cover-subtitle">
         Get your teams ready while the music plays.  
         Tap <strong>Play Music</strong> to start the soundtrack, then
@@ -669,7 +674,7 @@
 
   <div class="frame">
     <div class="title">FAMILY FEUD</div>
-    <div class="subtitle">CHRISTMAS EDITION</div>
+    <div class="subtitle">SANDBRIDGE · NEW YEAR’S EVE</div>
   </div>
 
   <div class="content">
@@ -678,9 +683,17 @@
       <div class="board" id="boardNormal">
         <div class="lights" id="lightsLayer"></div>
         <div class="board-inner">
-          <div class="round-indicator" id="roundIndicator">Round 1 of 20</div>
+          <div class="round-indicator" id="roundIndicator">Round 1 of 12</div>
+          <section id="hostCue" class="host-cue" hidden>
+            <h2 id="cueTitle"></h2>
+            <p id="cueText"></p>
+            <button class="btn btn-skip" id="showQuestion">Show Question</button>
+          </section>
           <div class="question" id="questionText">Loading question…</div>
           <div id="answersContainer"></div>
+          <div id="colorBonus" hidden>
+            <button class="btn btn-skip" id="otherColor">Off-board color · 5 points</button>
+          </div>
         </div>
       </div>
 
@@ -694,6 +707,11 @@
           <div class="fm-totals-row">
             <div class="fm-total">Player 1 Total: <span id="fmTotal1">0</span></div>
             <div class="fm-total">Player 2 Total: <span id="fmTotal2">0</span></div>
+          </div>
+          <div class="buttons-row">
+            <span id="fmTimer" role="timer">0:30</span>
+            <button class="btn btn-skip" id="fmStartTimer">Start 30 seconds</button>
+            <button class="btn btn-reset" id="fmResetTimer">Reset timer</button>
           </div>
           <div id="fmQuestions"></div>
           <div class="buttons-row" style="margin-top:10px;">
@@ -756,353 +774,634 @@
   </div>
 
   <script>
-    // ---- Question data: 20 normal rounds ----
+    // ---- Question data: 12 normal rounds ----
     const ROUNDS = [
+  {
+    "id": 1,
+    "question": "Name something you might see aboard the USS Theodore Roosevelt.",
+    "answers": [
       {
-        id: 1,
-        question: "Name something you put on top of a Christmas tree.",
-        answers: [
-          { text: "Star", points: 30 },
-          { text: "Angel", points: 25 },
-          { text: "Bow", points: 15 },
-          { text: "Snowflake", points: 6 },
-          { text: "Santa hat", points: 5 },
-          { text: "Nothing", points: 4 },
-          { text: "Homemade ornament", points: 3 },
-          { text: "Tree topper words", points: 2 }
-        ]
+        "text": "Fighter jets",
+        "points": 30
       },
       {
-        id: 2,
-        question: "Name a popular Christmas movie.",
-        answers: [
-          { text: "Home Alone", points: 30 },
-          { text: "Elf", points: 25 },
-          { text: "It\u2019s a Wonderful Life", points: 15 },
-          { text: "The Grinch", points: 10 },
-          { text: "A Christmas Story", points: 8 },
-          { text: "The Polar Express", points: 6 },
-          { text: "Miracle on 34th Street", points: 4 },
-          { text: "The Santa Clause", points: 2 }
-        ]
+        "text": "Sailors",
+        "points": 22
       },
       {
-        id: 3,
-        question: "Name a food you eat at Christmas dinner.",
-        answers: [
-          { text: "Ham", points: 30 },
-          { text: "Turkey", points: 22 },
-          { text: "Mashed potatoes", points: 16 },
-          { text: "Stuffing", points: 10 },
-          { text: "Green bean casserole", points: 8 },
-          { text: "Rolls", points: 6 },
-          { text: "Pie", points: 5 },
-          { text: "Mac and cheese", points: 3 }
-        ]
+        "text": "Helicopters",
+        "points": 13
       },
       {
-        id: 4,
-        question: "Name a Christmas song everyone knows.",
-        answers: [
-          { text: "Jingle Bells", points: 26 },
-          { text: "Silent Night", points: 22 },
-          { text: "Deck the Halls", points: 15 },
-          { text: "O Holy Night", points: 10 },
-          { text: "Joy to the World", points: 9 },
-          { text: "Rudolph the Red-Nosed Reindeer", points: 8 },
-          { text: "We Wish You a Merry Christmas", points: 6 },
-          { text: "O Come All Ye Faithful", points: 4 }
-        ]
+        "text": "American flag",
+        "points": 10
       },
       {
-        id: 5,
-        question: "Name something you do on Christmas Eve.",
-        answers: [
-          { text: "Open one present", points: 24 },
-          { text: "Go to church", points: 20 },
-          { text: "Have dinner with family", points: 18 },
-          { text: "Bake cookies", points: 12 },
-          { text: "Watch Christmas movies", points: 10 },
-          { text: "Read the Christmas story", points: 8 },
-          { text: "Put out stockings", points: 5 },
-          { text: "Wrap last-minute gifts", points: 3 }
-        ]
+        "text": "Control tower (the island)",
+        "points": 8
       },
       {
-        id: 6,
-        question: "Name somewhere you might hang Christmas lights.",
-        answers: [
-          { text: "House roof", points: 28 },
-          { text: "Front porch", points: 22 },
-          { text: "Christmas tree", points: 18 },
-          { text: "Yard or bushes", points: 10 },
-          { text: "Fence", points: 7 },
-          { text: "Around windows", points: 6 },
-          { text: "On a banister", points: 5 },
-          { text: "On a car, RV, or boat", points: 2 }
-        ]
+        "text": "Bunks",
+        "points": 7
       },
       {
-        id: 7,
-        question: "Name a Christmas decoration besides a tree.",
-        answers: [
-          { text: "Wreath", points: 28 },
-          { text: "Stockings", points: 22 },
-          { text: "Nativity scene", points: 14 },
-          { text: "Garland", points: 10 },
-          { text: "Lights", points: 9 },
-          { text: "Snowman", points: 7 },
-          { text: "Candles", points: 6 },
-          { text: "Christmas village", points: 4 }
-        ]
+        "text": "Life jackets",
+        "points": 6
       },
       {
-        id: 8,
-        question: "Name a Christmas activity kids love.",
-        answers: [
-          { text: "Opening presents", points: 30 },
-          { text: "Baking cookies", points: 18 },
-          { text: "Seeing Santa", points: 14 },
-          { text: "Looking at lights", points: 12 },
-          { text: "Playing in snow", points: 10 },
-          { text: "Gingerbread houses", points: 8 },
-          { text: "Singing carols", points: 5 },
-          { text: "School Christmas party", points: 3 }
-        ]
-      },
-      {
-        id: 9,
-        question: "Name something that smells like Christmas.",
-        answers: [
-          { text: "Pine tree", points: 26 },
-          { text: "Cinnamon", points: 22 },
-          { text: "Cookies baking", points: 18 },
-          { text: "Peppermint", points: 10 },
-          { text: "Hot chocolate", points: 8 },
-          { text: "Candles", points: 6 },
-          { text: "Orange and cloves", points: 5 },
-          { text: "Fireplace", points: 3 }
-        ]
-      },
-      {
-        id: 10,
-        question: "Name something associated with pirates.",
-        answers: [
-          { text: "Treasure", points: 26 },
-          { text: "Ship", points: 22 },
-          { text: "Eye patch", points: 14 },
-          { text: "Parrot", points: 10 },
-          { text: "Sword", points: 8 },
-          { text: "Hook hand", points: 7 },
-          { text: "Pirate hat", points: 6 },
-          { text: "Skull and crossbones flag", points: 4 }
-        ]
-      },
-      {
-        id: 11,
-        question: "Name a place you might see Christmas lights.",
-        answers: [
-          { text: "Neighborhood houses", points: 28 },
-          { text: "Downtown or main street", points: 20 },
-          { text: "Theme park", points: 14 },
-          { text: "Zoo", points: 10 },
-          { text: "Botanical garden", points: 8 },
-          { text: "Church", points: 6 },
-          { text: "Shopping mall", points: 5 },
-          { text: "On TV", points: 3 }
-        ]
-      },
-      {
-        id: 12,
-        question: "Name something you drink in the winter.",
-        answers: [
-          { text: "Hot chocolate", points: 30 },
-          { text: "Coffee", points: 20 },
-          { text: "Tea", points: 16 },
-          { text: "Apple cider", points: 12 },
-          { text: "Eggnog", points: 8 },
-          { text: "Soup or broth", points: 6 },
-          { text: "Peppermint mocha", points: 4 },
-          { text: "Mulled wine", points: 3 }
-        ]
-      },
-      {
-        id: 13,
-        question: "Name a Christmas gift that\u2019s hard to wrap.",
-        answers: [
-          { text: "Bicycle", points: 26 },
-          { text: "Ball", points: 20 },
-          { text: "Stuffed animal", points: 14 },
-          { text: "Guitar", points: 10 },
-          { text: "Basket", points: 8 },
-          { text: "Tool set", points: 7 },
-          { text: "Odd-shaped toy", points: 6 },
-          { text: "Kitchen appliance", points: 4 }
-        ]
-      },
-      {
-        id: 14,
-        question: "Name something you might do in the snow.",
-        answers: [
-          { text: "Build a snowman", points: 26 },
-          { text: "Snowball fight", points: 22 },
-          { text: "Sledding", points: 16 },
-          { text: "Skiing", points: 10 },
-          { text: "Snow angels", points: 8 },
-          { text: "Snowboarding", points: 6 },
-          { text: "Shovel driveway", points: 5 },
-          { text: "Ice skating", points: 3 }
-        ]
-      },
-      {
-        id: 15,
-        question: "Name something you associate with Santa Claus.",
-        answers: [
-          { text: "Reindeer", points: 24 },
-          { text: "Sleigh", points: 20 },
-          { text: "Red suit", points: 16 },
-          { text: "North Pole", points: 12 },
-          { text: "Milk and cookies", points: 10 },
-          { text: "Presents", points: 8 },
-          { text: "Ho ho ho", points: 6 },
-          { text: "Elves", points: 4 }
-        ]
-      },
-      {
-        id: 16,
-        question: "Name a reason someone might be late on Christmas Day.",
-        answers: [
-          { text: "Overslept", points: 24 },
-          { text: "Weather or roads", points: 20 },
-          { text: "Kids opening presents", points: 16 },
-          { text: "Cooking took too long", points: 12 },
-          { text: "Forgot something", points: 10 },
-          { text: "Traffic", points: 8 },
-          { text: "Car trouble", points: 6 },
-          { text: "Church ran long", points: 4 }
-        ]
-      },
-      {
-        id: 17,
-        question: "Name something that jingles.",
-        answers: [
-          { text: "Bells", points: 30 },
-          { text: "Keys", points: 20 },
-          { text: "Dog's collar", points: 16 },
-          { text: "Change in pocket", points: 10 },
-          { text: "Bracelets", points: 8 },
-          { text: "Sleigh bells", points: 6 },
-          { text: "Phone alerts", points: 4 },
-          { text: "Christmas ornaments", points: 3 }
-        ]
-      },
-      {
-        id: 18,
-        question: "Name something people do the day after Christmas.",
-        answers: [
-          { text: "Shop sales", points: 26 },
-          { text: "Clean wrapping paper", points: 22 },
-          { text: "Return gifts", points: 16 },
-          { text: "Eat leftovers", points: 10 },
-          { text: "Sleep or rest", points: 8 },
-          { text: "Take down decorations", points: 6 },
-          { text: "Visit more family", points: 5 },
-          { text: "Play with new gifts", points: 3 }
-        ]
-      },
-      {
-        id: 19,
-        question: "Name a winter clothing item.",
-        answers: [
-          { text: "Coat", points: 28 },
-          { text: "Gloves", points: 20 },
-          { text: "Hat or beanie", points: 16 },
-          { text: "Scarf", points: 12 },
-          { text: "Boots", points: 10 },
-          { text: "Sweater", points: 7 },
-          { text: "Thermal underwear", points: 4 },
-          { text: "Earmuffs", points: 3 }
-        ]
-      },
-      {
-        id: 20,
-        question: "Name something you might find in a stocking.",
-        answers: [
-          { text: "Candy", points: 28 },
-          { text: "Small toys", points: 20 },
-          { text: "Gift cards", points: 14 },
-          { text: "Fruit or orange", points: 10 },
-          { text: "Socks", points: 8 },
-          { text: "Lip balm", points: 6 },
-          { text: "Pens or markers", points: 4 },
-          { text: "Money", points: 3 }
-        ]
+        "text": "Galley (ship’s kitchen)",
+        "points": 4
       }
-    ];
+    ]
+  },
+  {
+    "id": 2,
+    "question": "Name something a child might do right after you say “Smile!” for a family photo.",
+    "answers": [
+      {
+        "text": "Make a silly face",
+        "points": 24
+      },
+      {
+        "text": "Smile",
+        "points": 20
+      },
+      {
+        "text": "Look away",
+        "points": 15
+      },
+      {
+        "text": "Run off",
+        "points": 12
+      },
+      {
+        "text": "Stick out their tongue",
+        "points": 10
+      },
+      {
+        "text": "Cover their face",
+        "points": 8
+      },
+      {
+        "text": "Close their eyes",
+        "points": 6
+      },
+      {
+        "text": "Cry",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "question": "Name something that makes a White Elephant gift worth stealing.",
+    "answers": [
+      {
+        "text": "Cash",
+        "points": 23
+      },
+      {
+        "text": "A gift card",
+        "points": 20
+      },
+      {
+        "text": "A funny gag gift",
+        "points": 15
+      },
+      {
+        "text": "Candy or snacks",
+        "points": 12
+      },
+      {
+        "text": "A cozy blanket",
+        "points": 10
+      },
+      {
+        "text": "A useful gadget",
+        "points": 8
+      },
+      {
+        "text": "A popular game",
+        "points": 7
+      },
+      {
+        "text": "A fancy mug or tumbler",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "question": "Name something people do when they realize they forgot to buy someone a gift.",
+    "answers": [
+      {
+        "text": "Buy a gift card",
+        "points": 25
+      },
+      {
+        "text": "Run to the store",
+        "points": 20
+      },
+      {
+        "text": "Give cash",
+        "points": 15
+      },
+      {
+        "text": "Regift something",
+        "points": 12
+      },
+      {
+        "text": "Order a gift online",
+        "points": 10
+      },
+      {
+        "text": "Make something",
+        "points": 8
+      },
+      {
+        "text": "Say it’s on the way",
+        "points": 6
+      },
+      {
+        "text": "Offer to take them out",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "question": "Name a color someone might pick as their favorite.",
+    "answers": [
+      {
+        "text": "Blue",
+        "points": 22
+      },
+      {
+        "text": "Red",
+        "points": 18
+      },
+      {
+        "text": "Green",
+        "points": 15
+      },
+      {
+        "text": "Purple",
+        "points": 13
+      },
+      {
+        "text": "Pink",
+        "points": 11
+      },
+      {
+        "text": "Yellow",
+        "points": 9
+      },
+      {
+        "text": "Orange",
+        "points": 7
+      },
+      {
+        "text": "Black",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "question": "Name a Monster Jam truck.",
+    "answers": [
+      {
+        "text": "Grave Digger",
+        "points": 30
+      },
+      {
+        "text": "El Toro Loco",
+        "points": 17
+      },
+      {
+        "text": "Megalodon",
+        "points": 14
+      },
+      {
+        "text": "Max-D",
+        "points": 11
+      },
+      {
+        "text": "Monster Mutt",
+        "points": 9
+      },
+      {
+        "text": "Son-uva Digger",
+        "points": 8
+      },
+      {
+        "text": "Bakugan Dragonoid",
+        "points": 6
+      },
+      {
+        "text": "Sparkle Smash",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "question": "Name something people do to stay awake until midnight on New Year’s Eve.",
+    "answers": [
+      {
+        "text": "Drink coffee",
+        "points": 24
+      },
+      {
+        "text": "Take a nap earlier",
+        "points": 18
+      },
+      {
+        "text": "Play games",
+        "points": 16
+      },
+      {
+        "text": "Watch TV or a movie",
+        "points": 13
+      },
+      {
+        "text": "Eat snacks",
+        "points": 10
+      },
+      {
+        "text": "Dance",
+        "points": 8
+      },
+      {
+        "text": "Talk with friends or family",
+        "points": 6
+      },
+      {
+        "text": "Go outside for fresh air",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "question": "Name something someone yells at the TV during a football game.",
+    "answers": [
+      {
+        "text": "That was a terrible call!",
+        "points": 25
+      },
+      {
+        "text": "Run!",
+        "points": 20
+      },
+      {
+        "text": "Catch it!",
+        "points": 16
+      },
+      {
+        "text": "Where’s the flag?!",
+        "points": 12
+      },
+      {
+        "text": "Throw it!",
+        "points": 10
+      },
+      {
+        "text": "Go for it!",
+        "points": 8
+      },
+      {
+        "text": "Hold on to the ball!",
+        "points": 5
+      },
+      {
+        "text": "Get him! / Make the tackle!",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "question": "Name a sea creature you might get to touch in an aquarium touch tank.",
+    "answers": [
+      {
+        "text": "Stingray",
+        "points": 28
+      },
+      {
+        "text": "Sea star (starfish)",
+        "points": 24
+      },
+      {
+        "text": "Horseshoe crab",
+        "points": 14
+      },
+      {
+        "text": "Hermit crab",
+        "points": 10
+      },
+      {
+        "text": "Sea urchin",
+        "points": 8
+      },
+      {
+        "text": "Sea cucumber",
+        "points": 7
+      },
+      {
+        "text": "Sea anemone",
+        "points": 5
+      },
+      {
+        "text": "Small shark",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "question": "Name a reason someone might get out of bed after saying goodnight.",
+    "answers": [
+      {
+        "text": "Use the bathroom",
+        "points": 26
+      },
+      {
+        "text": "Get a drink of water",
+        "points": 21
+      },
+      {
+        "text": "Get a snack",
+        "points": 14
+      },
+      {
+        "text": "Check a noise",
+        "points": 11
+      },
+      {
+        "text": "Adjust the thermostat",
+        "points": 9
+      },
+      {
+        "text": "Find a stuffed animal",
+        "points": 8
+      },
+      {
+        "text": "Give one more hug",
+        "points": 6
+      },
+      {
+        "text": "Turn off a light",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "question": "Name something people promise to do more often in January.",
+    "answers": [
+      {
+        "text": "Exercise",
+        "points": 26
+      },
+      {
+        "text": "Eat healthier",
+        "points": 21
+      },
+      {
+        "text": "Save money",
+        "points": 15
+      },
+      {
+        "text": "Read",
+        "points": 10
+      },
+      {
+        "text": "Spend time with family",
+        "points": 9
+      },
+      {
+        "text": "Drink water",
+        "points": 8
+      },
+      {
+        "text": "Get more sleep",
+        "points": 6
+      },
+      {
+        "text": "Pray",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "question": "Name something people blame when they lose a game.",
+    "answers": [
+      {
+        "text": "The referee / host",
+        "points": 25
+      },
+      {
+        "text": "Their teammate",
+        "points": 19
+      },
+      {
+        "text": "Bad luck",
+        "points": 16
+      },
+      {
+        "text": "The rules",
+        "points": 12
+      },
+      {
+        "text": "A broken buzzer or controller",
+        "points": 10
+      },
+      {
+        "text": "The other team cheated",
+        "points": 8
+      },
+      {
+        "text": "A distraction",
+        "points": 6
+      },
+      {
+        "text": "Being tired",
+        "points": 4
+      }
+    ]
+  }
+];
 
     // ---- Fast Money questions + built-in answer values ----
     const FAST_MONEY = [
+  {
+    "q": "Name something you do first when you arrive at a vacation house.",
+    "answers": [
       {
-        q: "Name something you do first thing on Christmas morning.",
-        answers: [
-          { text: "Open presents", points: 40 },
-          { text: "Check stockings", points: 25 },
-          { text: "Make coffee", points: 15 },
-          { text: "Wake up the kids", points: 10 },
-          { text: "Take pictures", points: 8 },
-          { text: "Pray", points: 5 },
-          { text: "Call family", points: 4 }
-        ]
+        "text": "Unpack",
+        "points": 30
       },
       {
-        q: "Name a Christmas decoration you might pack away last.",
-        answers: [
-          { text: "Tree", points: 35 },
-          { text: "Lights", points: 25 },
-          { text: "Wreath", points: 15 },
-          { text: "Stockings", points: 10 },
-          { text: "Nativity scene", points: 8 },
-          { text: "Inflatables", points: 5 },
-          { text: "Garland", points: 4 }
-        ]
+        "text": "Pick a bedroom",
+        "points": 22
       },
       {
-        q: "Name a word you think of when you hear 'North Pole'.",
-        answers: [
-          { text: "Santa", points: 35 },
-          { text: "Cold", points: 25 },
-          { text: "Elves", points: 15 },
-          { text: "Snow", points: 10 },
-          { text: "Reindeer", points: 8 },
-          { text: "Workshop", points: 5 },
-          { text: "Ice", points: 4 }
-        ]
+        "text": "Look around",
+        "points": 16
       },
       {
-        q: "Name a gift that’s easy to re-gift.",
-        answers: [
-          { text: "Candle", points: 30 },
-          { text: "Sweater", points: 22 },
-          { text: "Mug", points: 16 },
-          { text: "Gift card", points: 12 },
-          { text: "Lotion", points: 10 },
-          { text: "Fruitcake", points: 6 },
-          { text: "Scented soap", points: 4 }
-        ]
+        "text": "Use the bathroom",
+        "points": 12
       },
       {
-        q: "Name something you need two of for Christmas dinner.",
-        answers: [
-          { text: "Pies", points: 26 },
-          { text: "Tables", points: 22 },
-          { text: "Ovens", points: 18 },
-          { text: "Turkeys", points: 10 },
-          { text: "Casseroles", points: 8 },
-          { text: "Serving spoons", points: 6 },
-          { text: "Chairs", points: 4 }
-        ]
+        "text": "Check the view",
+        "points": 9
+      },
+      {
+        "text": "Connect to Wi-Fi",
+        "points": 6
+      },
+      {
+        "text": "Put away groceries",
+        "points": 5
       }
-    ];
+    ]
+  },
+  {
+    "q": "Name a food people eat with their hands.",
+    "answers": [
+      {
+        "text": "Pizza",
+        "points": 31
+      },
+      {
+        "text": "Hamburger",
+        "points": 21
+      },
+      {
+        "text": "Sandwich",
+        "points": 15
+      },
+      {
+        "text": "Fries",
+        "points": 12
+      },
+      {
+        "text": "Tacos",
+        "points": 9
+      },
+      {
+        "text": "Chicken wings",
+        "points": 7
+      },
+      {
+        "text": "Chips",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "q": "Name something you might borrow from someone on a trip.",
+    "answers": [
+      {
+        "text": "Phone charger",
+        "points": 30
+      },
+      {
+        "text": "Toothpaste",
+        "points": 19
+      },
+      {
+        "text": "Sunscreen",
+        "points": 15
+      },
+      {
+        "text": "Towel",
+        "points": 12
+      },
+      {
+        "text": "Jacket",
+        "points": 10
+      },
+      {
+        "text": "Money",
+        "points": 8
+      },
+      {
+        "text": "Hairbrush",
+        "points": 6
+      }
+    ]
+  },
+  {
+    "q": "Name an animal that would make a terrible roommate.",
+    "answers": [
+      {
+        "text": "Skunk",
+        "points": 31
+      },
+      {
+        "text": "Bear",
+        "points": 20
+      },
+      {
+        "text": "Snake",
+        "points": 15
+      },
+      {
+        "text": "Lion",
+        "points": 11
+      },
+      {
+        "text": "Monkey",
+        "points": 9
+      },
+      {
+        "text": "Elephant",
+        "points": 8
+      },
+      {
+        "text": "Alligator",
+        "points": 6
+      }
+    ]
+  },
+  {
+    "q": "Name something people do right after the clock strikes midnight.",
+    "answers": [
+      {
+        "text": "Say Happy New Year",
+        "points": 33
+      },
+      {
+        "text": "Kiss",
+        "points": 22
+      },
+      {
+        "text": "Hug",
+        "points": 15
+      },
+      {
+        "text": "Set off fireworks",
+        "points": 11
+      },
+      {
+        "text": "Make a toast",
+        "points": 9
+      },
+      {
+        "text": "Call or text someone",
+        "points": 6
+      },
+      {
+        "text": "Go to bed",
+        "points": 4
+      }
+    ]
+  }
+];
 
     // ---- Simple audio using <audio> elements ----
     function playDing() {
@@ -1172,9 +1471,36 @@
       team2ScoreEl.textContent = scores[1];
     }
 
+    const hostCues = {
+      1: ["📹 Start recording", "Once the camera is rolling, say: “This round is for Kaleb and his shipmates aboard the USS Theodore Roosevelt.” Then have everyone say, “We love and miss you, Kaleb!”"],
+      5: ["🌈 Jamie and Mason, you’re up!", "Ask each child, “Can you tell me a color?” Give both children points, even for the same color. For any color off the board, use the 5-point button."],
+      6: ["🛻 Jackson and Liam, get your buzzers ready!", "Say, “Name a Monster Jam truck. Buzz in when you know one!” Let both boys buzz in. The first buzzer to light gets the first guess. Give the other boy the next guess, then open the round to everyone."]
+    };
+    const hostCue = document.getElementById("hostCue");
+    const colorBonus = document.getElementById("colorBonus");
+
+    function showBoard(show) {
+      hostCue.hidden = show;
+      questionEl.hidden = !show;
+      answersContainer.hidden = !show;
+      colorBonus.hidden = !show || currentRoundIndex !== 4;
+    }
+
+    document.getElementById("showQuestion").addEventListener("click", () => showBoard(true));
+    document.getElementById("otherColor").addEventListener("click", () => {
+      lastRevealed = { bonus: true };
+      lastLabel.textContent = "Off-board color. Award 5 points to a team.";
+    });
+
     function renderRound() {
       const round = ROUNDS[currentRoundIndex];
       roundIndicator.textContent = "Round " + round.id + " of " + ROUNDS.length;
+      const cue = hostCues[round.id];
+      if (cue) {
+        document.getElementById("cueTitle").textContent = cue[0];
+        document.getElementById("cueText").textContent = cue[1];
+      }
+      showBoard(!cue);
       questionEl.textContent = round.question;
       answersContainer.innerHTML = "";
       lastRevealed = null;
@@ -1233,7 +1559,7 @@
       }
 
       lastRevealed = { roundIndex: currentRoundIndex, answerIndex: idx };
-      lastLabel.innerHTML = `Last revealed: "<strong>${ans.text}</strong>" (${ans.points} points). Choose a team to award the points.`;
+      lastLabel.textContent = `Last revealed: "${ans.text}" (${ans.points} points). Choose a team to award the points.`;
     }
 
     function clampRoundIndex(i) {
@@ -1248,8 +1574,10 @@
           "Reveal an answer first, then award its points.";
         return;
       }
-      const round = ROUNDS[lastRevealed.roundIndex];
-      const ans = round.answers[lastRevealed.answerIndex];
+      const ans = lastRevealed.bonus
+        ? { text: "Off-board color", points: 5 }
+        : ROUNDS[lastRevealed.roundIndex].answers[lastRevealed.answerIndex];
+      if (lastRevealed.bonus) lastRevealed = null;
       scores[teamIndex] += ans.points;
       updateScores();
       const teamNameEl =
@@ -1259,7 +1587,7 @@
       const name =
         (teamNameEl.textContent || "").trim() ||
         (teamIndex === 0 ? "Team 1" : "Team 2");
-      lastLabel.innerHTML = `Awarded <strong>${ans.points}</strong> points for "<strong>${ans.text}</strong>" to <strong>${name}</strong>.`;
+      lastLabel.textContent = `Awarded ${ans.points} points for "${ans.text}" to ${name}.`;
     }
 
     // Buttons for board scoring
@@ -1454,6 +1782,28 @@
       document.querySelectorAll(".fm-score").forEach(i => (i.value = ""));
       recalcFastMoneyTotals();
     });
+
+    let timerInterval;
+    const timerDisplay = document.getElementById("fmTimer");
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerDisplay.textContent = "0:30";
+    }
+    document.getElementById("fmStartTimer").addEventListener("click", () => {
+      resetTimer();
+      const deadline = Date.now() + 30000;
+      timerInterval = setInterval(() => {
+        const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        timerDisplay.textContent = "0:" + String(remaining).padStart(2, "0");
+        if (remaining === 0) {
+          clearInterval(timerInterval);
+          playBuzz();
+        }
+      }, 100);
+    });
+    document.getElementById("fmResetTimer").addEventListener("click", resetTimer);
+    document.getElementById("fmReset").addEventListener("click", resetTimer);
 
     // Hide / show Player 1 answers
     document.getElementById("fmHideP1").addEventListener("click", () => {
