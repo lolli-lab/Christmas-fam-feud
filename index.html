@@ -707,6 +707,7 @@
           <div class="fm-totals-row">
             <div class="fm-total">Player 1 Total: <span id="fmTotal1">0</span></div>
             <div class="fm-total">Player 2 Total: <span id="fmTotal2">0</span></div>
+            <div class="fm-total" id="fmCombinedTotal" hidden>Combined Total: <span id="fmTotalCombined">0</span></div>
           </div>
           <div class="buttons-row">
             <span id="fmTimer" role="timer">0:30</span>
@@ -1695,6 +1696,11 @@
         });
       document.getElementById("fmTotal1").textContent = t1;
       document.getElementById("fmTotal2").textContent = t2;
+      const scoreFields = [...document.querySelectorAll(".fm-score")];
+      const complete = scoreFields.length === FAST_MONEY.length * 2 &&
+        scoreFields.every(field => field.value !== "" && field.validity.valid);
+      document.getElementById("fmTotalCombined").textContent = t1 + t2;
+      document.getElementById("fmCombinedTotal").hidden = !complete;
     }
 
     function autoScoreForInput(ansInput) {
