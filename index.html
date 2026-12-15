@@ -939,12 +939,13 @@
       </div>
 
       <div class="strikes-row">
-        <div class="strike-label">Strikes (tap to toggle):</div>
+        <div class="strike-label">Strikes (tap an X to add one)</div>
         <div class="strike-boxes">
           <div class="strike" data-strike="0">X</div>
           <div class="strike" data-strike="1">X</div>
           <div class="strike" data-strike="2">X</div>
         </div>
+        <button class="btn btn-skip" id="undoStrike">Undo strike</button>
       </div>
 
       <div class="round-controls">
@@ -1878,16 +1879,22 @@
       }
     }
 
-    strikes.forEach(strike => {
-      strike.addEventListener("click", () => {
-        if (!strike.classList.toggle("active")) return;
-        if (strikes.every(item => item.classList.contains("active"))) {
-          playStealSound();
-          stealScreen.showModal();
-        } else {
-          playBuzz();
-        }
-      });
+    function addStrike() {
+      const nextStrike = strikes.find(strike => !strike.classList.contains("active"));
+      if (!nextStrike) return;
+      nextStrike.classList.add("active");
+      if (nextStrike === strikes[strikes.length - 1]) {
+        stealScreen.showModal();
+        playStealSound();
+      } else {
+        playBuzz();
+      }
+    }
+
+    strikes.forEach(strike => strike.addEventListener("click", addStrike));
+    document.getElementById("undoStrike").addEventListener("click", () => {
+      const lastStrike = strikes.filter(strike => strike.classList.contains("active")).pop();
+      if (lastStrike) lastStrike.classList.remove("active");
     });
 
     // Lights around the board
