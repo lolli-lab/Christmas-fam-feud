@@ -775,6 +775,13 @@
       .game-music { margin: 8px 0 4px; }
     #musicStatus:empty { display: none; }
     #musicStatus { margin-left: 8px; color: #fff3d5; font-size: 0.8rem; }
+      #stealScreen h2 { animation: winner-glow .7s ease-in-out 5 alternate; }
+    @media (prefers-reduced-motion: reduce) {
+      #stealScreen h2 { animation: none; }
+    }
+    .fm-timers { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
+    .fm-clock { display:flex; align-items:center; gap:6px; }
+    .fm-clock [role="timer"] { font-weight:800; font-variant-numeric:tabular-nums; min-width:2.5em; }
   </style>
 </head>
 <body>
@@ -878,13 +885,19 @@
             <div class="fm-total">Player 2 Total: <span id="fmTotal2">0</span></div>
             <div class="fm-total" id="fmCombinedTotal" hidden>Combined Total: <span id="fmTotalCombined">0</span></div>
           </div>
-          <div class="buttons-row">
-            <span id="fmTimer" role="timer">0:30</span>
-            <button class="btn btn-skip" id="fmStartTimer">Start 30 seconds</button>
-            <button class="btn btn-reset" id="fmResetTimer">Reset timer</button>
+          <div class="fm-timers">
+            <div class="fm-clock">
+              <button class="btn btn-skip" id="fmStartTimer1">Start Player 1</button>
+              <span id="fmTimer1" role="timer" aria-label="Player 1 time">0:30</span>
+            </div>
+            <div class="fm-clock">
+              <button class="btn btn-skip" id="fmStartTimer2">Start Player 2</button>
+              <span id="fmTimer2" role="timer" aria-label="Player 2 time">0:35</span>
+            </div>
+            <button class="btn btn-reset" id="fmResetTimer">Reset timers</button>
           </div>
           <p id="fmRevealStatus" role="status" hidden></p>
-          <div id="fmQuestions"></div>
+          <div id="fmQuestions" hidden></div>
           <div class="buttons-row" style="margin-top:10px;">
             <button class="btn btn-skip" id="fmHideP1">Hide P1 answers</button>
             <button class="btn btn-skip" id="fmShowP1">Show P1 answers</button>
@@ -945,6 +958,12 @@
       </div>
     </div>
   </div>
+
+  <dialog id="stealScreen" class="winner-screen" aria-labelledby="stealTitle">
+    <h2 id="stealTitle">STEAL!</h2>
+    <p>Other team, you’re up.</p>
+    <form method="dialog"><button class="btn btn-skip">Back to board</button></form>
+  </dialog>
 
   <dialog id="winnerScreen" class="winner-screen" aria-labelledby="winnerTitle">
     <div id="winnerConfetti" class="winner-confetti" aria-hidden="true"></div>
@@ -1819,12 +1838,49 @@
       renderRound();
     });
 
-    // Strikes
-    document.querySelectorAll(".strike").forEach(strike => {
+    const strikes = [...document.querySelectorAll(".strike")];
+    const stealScreen = document.getElementById("stealScreen");
+    let stealAudio;
+
+    function playStealSound() {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) {
+        playBuzz();
+        return;
+      }
+      try {
+        stealAudio ??= new Audio();
+        stealAudio.resume().then(() => {
+          const start = stealAudio.currentTime;
+          [294, 440, 587].forEach((frequency, index) => {
+            const beat = start + index * 0.15;
+            const horn = stealAudio.createOscillator();
+            const volume = stealAudio.createGain();
+            horn.type = "triangle";
+            horn.frequency.value = frequency;
+            volume.gain.setValueAtTime(0.001, beat);
+            volume.gain.exponentialRampToValueAtTime(0.25, beat + 0.025);
+            volume.gain.exponentialRampToValueAtTime(0.001, beat + 0.33);
+            horn.connect(volume);
+            volume.connect(stealAudio.destination);
+            horn.start(beat);
+            horn.stop(beat + 0.34);
+          });
+        }).catch(playBuzz);
+      } catch {
+        playBuzz();
+      }
+    }
+
+    strikes.forEach(strike => {
       strike.addEventListener("click", () => {
-        const isActive = strike.classList.contains("active");
-        if (!isActive) playBuzz();
-        strike.classList.toggle("active");
+        if (!strike.classList.toggle("active")) return;
+        if (strikes.every(item => item.classList.contains("active"))) {
+          playStealSound();
+          stealScreen.showModal();
+        } else {
+          playBuzz();
+        }
       });
     });
 
@@ -2079,26 +2135,54 @@
     });
 
     let timerInterval;
-    const timerDisplay = document.getElementById("fmTimer");
+    const fmQuestions = document.getElementById("fmQuestions");
+    const playerTimers = [30, 35].map((seconds, index) => ({
+      seconds,
+      display: document.getElementById("fmTimer" + (index + 1)),
+      button: document.getElementById("fmStartTimer" + (index + 1))
+    }));
 
-    function resetTimer() {
-      clearInterval(timerInterval);
-      timerDisplay.textContent = "0:30";
+    function setTimerDisplay(timer, seconds) {
+      timer.display.textContent = "0:" + String(seconds).padStart(2, "0");
     }
-    document.getElementById("fmStartTimer").addEventListener("click", () => {
-      resetTimer();
-      const deadline = Date.now() + 30000;
+
+    function stopFastMoneyTimer() {
+      clearInterval(timerInterval);
+      playerTimers.forEach(timer => { timer.button.disabled = false; });
+    }
+
+    function resetTimers() {
+      stopFastMoneyTimer();
+      playerTimers.forEach(timer => setTimerDisplay(timer, timer.seconds));
+    }
+
+    function startPlayerTimer(player) {
+      const timer = playerTimers[player];
+      stopFastMoneyTimer();
+      stopBgMusic();
+      setTimerDisplay(timer, timer.seconds);
+      document.body.classList.toggle("fm-hide-p1", player === 1);
+      fmQuestions.hidden = false;
+      playerTimers.forEach(item => { item.button.disabled = true; });
+      const deadline = Date.now() + timer.seconds * 1000;
       timerInterval = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-        timerDisplay.textContent = "0:" + String(remaining).padStart(2, "0");
+        setTimerDisplay(timer, remaining);
         if (remaining === 0) {
-          clearInterval(timerInterval);
+          stopFastMoneyTimer();
           playBuzz();
         }
       }, 100);
+    }
+
+    playerTimers.forEach((timer, player) => {
+      timer.button.addEventListener("click", () => startPlayerTimer(player));
     });
-    document.getElementById("fmResetTimer").addEventListener("click", resetTimer);
-    document.getElementById("fmReset").addEventListener("click", resetTimer);
+    document.getElementById("fmResetTimer").addEventListener("click", resetTimers);
+    document.getElementById("fmReset").addEventListener("click", () => {
+      resetTimers();
+      fmQuestions.hidden = true;
+    });
 
     // Hide / show Player 1 answers
     document.getElementById("fmHideP1").addEventListener("click", () => {
@@ -2116,6 +2200,7 @@
 
     function setMode(mode) {
       if (mode === "board") {
+        stopFastMoneyTimer();
         boardNormalEl.style.display = "";
         boardFastEl.style.display = "none";
         btnModeBoard.classList.add("active-mode");
