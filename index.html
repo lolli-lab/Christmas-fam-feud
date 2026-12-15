@@ -827,7 +827,10 @@
       padding: 4px 8px;
       font-weight: 800;
     }
-    body.fm-revealing .fm-duplicate { display: none; }
+    .fm-duplicate-button { margin-top: 6px; min-height: 36px; }
+    body.fm-revealing .fm-duplicate,
+    body.fm-revealing .fm-duplicate-button { display: none; }
+    #winnerScreen.fast-money-consolation h2 { animation: none; }
   </style>
 </head>
 <body>
@@ -2043,8 +2046,11 @@
     function autoScoreForInput(input) {
       const fm = FAST_MONEY[Number(input.dataset.fmIndex)];
       const score = input.parentElement.querySelector(".fm-score");
+      delete input.dataset.manualDuplicate;
       const duplicate = isFastMoneyDuplicate(input);
-      input.parentElement.querySelector(".fm-duplicate").hidden = !duplicate;
+      const notice = input.parentElement.querySelector(".fm-duplicate");
+      if (duplicate && notice.hidden) playBuzz();
+      notice.hidden = !duplicate;
 
       const answer = normalizeFastMoneyAnswer(input.value);
       const match = fm.answers.find(entry => normalizeFastMoneyAnswer(entry.text) === answer);
@@ -2101,6 +2107,21 @@
           duplicateNotice.textContent = "Duplicate answer. Try again!";
           duplicateNotice.hidden = true;
           cell.appendChild(duplicateNotice);
+          if (player === 2) {
+            const duplicateButton = document.createElement("button");
+            duplicateButton.type = "button";
+            duplicateButton.className = "btn btn-skip fm-duplicate-button";
+            duplicateButton.textContent = "Duplicate / Try again";
+            duplicateButton.addEventListener("click", () => {
+              ans.dataset.manualDuplicate = "true";
+              pts.value = "0";
+              duplicateNotice.hidden = false;
+              playBuzz();
+              recalcFastMoneyTotals();
+              ans.focus();
+            });
+            cell.appendChild(duplicateButton);
+          }
           return cell;
         }
 
@@ -2139,6 +2160,8 @@
     function celebrateFastMoney() {
       const total = Number(document.getElementById("fmTotalCombined").textContent);
       const won = total >= 200;
+      const result = document.getElementById("winnerScreen");
+      result.classList.toggle("fast-money-consolation", !won);
       document.getElementById("winnerTitle").textContent = won ? "Fast Money Winners!" : "Great teamwork!";
       const consolation = document.getElementById("fastMoneyConsolation");
       consolation.hidden = won;
@@ -2160,13 +2183,13 @@
         return piece;
       });
       confetti.replaceChildren(...pieces);
-      document.getElementById("winnerScreen").showModal();
+      result.showModal();
     }
 
     revealNextButton.addEventListener("click", () => {
       if (!fastMoneyReveals) {
         document.querySelectorAll('.fm-answer[data-player="2"]').forEach(input => {
-          if (isFastMoneyDuplicate(input)) {
+          if (input.dataset.manualDuplicate || isFastMoneyDuplicate(input)) {
             input.parentElement.querySelector(".fm-score").value = "0";
           }
         });
@@ -2218,7 +2241,10 @@
     editScoresButton.addEventListener("click", editFastMoney);
 
     document.getElementById("fmReset").addEventListener("click", () => {
-      document.querySelectorAll(".fm-answer").forEach(i => (i.value = ""));
+      document.querySelectorAll(".fm-answer").forEach(input => {
+        input.value = "";
+        delete input.dataset.manualDuplicate;
+      });
       document.querySelectorAll(".fm-score").forEach(i => (i.value = ""));
       document.querySelectorAll(".fm-duplicate").forEach(notice => { notice.hidden = true; });
       document.body.classList.remove("fm-hide-p1");
