@@ -803,7 +803,18 @@
       #fmQuestionNav { flex-direction: column-reverse; gap: 6px; }
       #fmPrevQuestion { position: static; }
     }
-    #fmQuestionNav[hidden], .fm-row[hidden] { display: none; }
+    #fmQuestions[hidden], #fmQuestionNav[hidden],
+    #fmHandoff[hidden], .fm-row[hidden] { display: none !important; }
+    #fmHandoff {
+      margin: 12px 0;
+      padding: 18px;
+      border-radius: 14px;
+      background: #173b2d;
+      color: #fff2cf;
+      text-align: center;
+      font-size: clamp(18px, 2.8vw, 28px);
+      font-weight: 800;
+    }
       .winner-breakdown {
       position: relative;
       display: flex;
@@ -975,13 +986,14 @@
             <button class="btn btn-reset" id="fmResetTimer">Reset timers</button>
           </div>
           <p id="fmRevealStatus" role="status" hidden></p>
+          <div id="fmHandoff" role="status" hidden>Player 2, get ready!</div>
           <div id="fmQuestions" hidden></div>
           <div class="buttons-row" id="fmQuestionNav" hidden>
             <button class="btn btn-skip" id="fmPrevQuestion">Previous question</button>
             <button class="btn btn-skip" id="fmNextQuestion">Next question</button>
           </div>
           <div class="buttons-row" style="margin-top:10px;">
-            <button class="btn btn-skip" id="fmHideP1">Hide P1 answers</button>
+            <button class="btn btn-skip" id="fmHideP1">Hide P1 &amp; question</button>
             <button class="btn btn-skip" id="fmShowP1">Show P1 answers</button>
             <button class="btn btn-skip" id="fmRevealNext">Start one-at-a-time reveal</button>
             <button class="btn btn-skip" id="fmEditScores" hidden>Edit answers</button>
@@ -2250,6 +2262,7 @@
           return;
         }
         stopFastMoneyTimer();
+        fmHandoff.hidden = true;
         fmQuestions.hidden = false;
         fastMoneyReveals = [
           ...document.querySelectorAll(".fm-cell-p1"),
@@ -2299,6 +2312,7 @@
 
     let timerInterval;
     const fmQuestions = document.getElementById("fmQuestions");
+    const fmHandoff = document.getElementById("fmHandoff");
     const fmQuestionNav = document.getElementById("fmQuestionNav");
     const fmPrevQuestion = document.getElementById("fmPrevQuestion");
     const fmNextQuestion = document.getElementById("fmNextQuestion");
@@ -2350,6 +2364,7 @@
       activeFastMoneyPlayer = player;
       stopFastMoneyTimer();
       stopBgMusic();
+      fmHandoff.hidden = true;
       setTimerDisplay(timer, timer.seconds);
       document.body.classList.toggle("fm-hide-p1", player === 1);
       showFastMoneyQuestion(0);
@@ -2373,6 +2388,7 @@
     document.getElementById("fmResetTimer").addEventListener("click", resetTimers);
     document.getElementById("fmReset").addEventListener("click", () => {
       resetTimers();
+      fmHandoff.hidden = true;
       fmQuestions.hidden = true;
       fmQuestionNav.hidden = true;
     });
@@ -2383,9 +2399,11 @@
       stopFastMoneyTimer();
       fmQuestions.hidden = true;
       fmQuestionNav.hidden = true;
+      fmHandoff.hidden = false;
     });
     document.getElementById("fmShowP1").addEventListener("click", () => {
       document.body.classList.remove("fm-hide-p1");
+      fmHandoff.hidden = true;
       fmQuestions.hidden = false;
       fmQuestionNav.hidden = false;
     });
