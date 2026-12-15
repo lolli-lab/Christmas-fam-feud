@@ -2205,6 +2205,7 @@
     const fmPrevQuestion = document.getElementById("fmPrevQuestion");
     const fmNextQuestion = document.getElementById("fmNextQuestion");
     let currentFastMoneyQuestion = 0;
+    let activeFastMoneyPlayer = 0;
 
     function showFastMoneyQuestion(index) {
       currentFastMoneyQuestion = Math.max(0, Math.min(index, FAST_MONEY.length - 1));
@@ -2212,11 +2213,20 @@
         row.hidden = question !== currentFastMoneyQuestion;
       });
       fmPrevQuestion.disabled = currentFastMoneyQuestion === 0;
-      fmNextQuestion.disabled = currentFastMoneyQuestion === FAST_MONEY.length - 1;
+      const lastQuestion = currentFastMoneyQuestion === FAST_MONEY.length - 1;
+      const readyToReveal = lastQuestion && activeFastMoneyPlayer === 1 && !fastMoneyReveals;
+      fmNextQuestion.textContent = readyToReveal ? "Finish & start reveal" : "Next question";
+      fmNextQuestion.disabled = lastQuestion && !readyToReveal;
     }
 
     fmPrevQuestion.addEventListener("click", () => showFastMoneyQuestion(currentFastMoneyQuestion - 1));
-    fmNextQuestion.addEventListener("click", () => showFastMoneyQuestion(currentFastMoneyQuestion + 1));
+    fmNextQuestion.addEventListener("click", () => {
+      if (currentFastMoneyQuestion === FAST_MONEY.length - 1) {
+        revealNextButton.click();
+        return;
+      }
+      showFastMoneyQuestion(currentFastMoneyQuestion + 1);
+    });
     const playerTimers = [30, 35].map((seconds, index) => ({
       seconds,
       display: document.getElementById("fmTimer" + (index + 1)),
@@ -2239,6 +2249,7 @@
 
     function startPlayerTimer(player) {
       const timer = playerTimers[player];
+      activeFastMoneyPlayer = player;
       stopFastMoneyTimer();
       stopBgMusic();
       setTimerDisplay(timer, timer.seconds);
