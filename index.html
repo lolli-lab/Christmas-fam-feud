@@ -2226,10 +2226,14 @@
         return piece;
       });
       confetti.replaceChildren(...pieces);
-      result.showModal();
+      if (!result.open) result.showModal();
     }
 
     revealNextButton.addEventListener("click", () => {
+      if (fastMoneyReveals && nextReveal === fastMoneyReveals.length) {
+        celebrateFastMoney();
+        return;
+      }
       if (!fastMoneyReveals) {
         document.querySelectorAll('.fm-answer[data-player="2"]').forEach(input => {
           if (input.dataset.manualDuplicate || isFastMoneyDuplicate(input)) {
@@ -2273,8 +2277,7 @@
       recalcFastMoneyTotals();
 
       if (nextReveal === fastMoneyReveals.length) {
-        revealNextButton.textContent = "All answers revealed";
-        revealNextButton.disabled = true;
+        revealNextButton.textContent = "Show results";
         fmQuestionNav.hidden = false;
         celebrateFastMoney();
       } else {
