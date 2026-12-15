@@ -1533,6 +1533,7 @@
       },
       {
         "text": "Pick a bedroom",
+        "aliases": ["Pick a room", "Choose a room", "Choose a bedroom"],
         "points": 22
       },
       {
@@ -2064,13 +2065,26 @@
       return answer.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
     }
 
+    function matchFastMoneyAnswer(question, answer) {
+      const normalized = normalizeFastMoneyAnswer(answer);
+      return question.answers.find(entry =>
+        [entry.text, ...(entry.aliases ?? [])].some(
+          wording => normalizeFastMoneyAnswer(wording) === normalized
+        )
+      );
+    }
+
     function isFastMoneyDuplicate(input) {
       if (input.dataset.player !== "2") return false;
       const first = document.querySelector(
         '.fm-answer[data-player="1"][data-fm-index="' + input.dataset.fmIndex + '"]'
       );
       const answer = normalizeFastMoneyAnswer(input.value);
-      return Boolean(first && answer && answer === normalizeFastMoneyAnswer(first.value));
+      if (!first || !answer) return false;
+      const question = FAST_MONEY[Number(input.dataset.fmIndex)];
+      const match = matchFastMoneyAnswer(question, input.value);
+      return answer === normalizeFastMoneyAnswer(first.value) ||
+        Boolean(match && match === matchFastMoneyAnswer(question, first.value));
     }
 
     function autoScoreForInput(input) {
@@ -2082,8 +2096,7 @@
       if (duplicate && notice.hidden) playBuzz();
       notice.hidden = !duplicate;
 
-      const answer = normalizeFastMoneyAnswer(input.value);
-      const match = fm.answers.find(entry => normalizeFastMoneyAnswer(entry.text) === answer);
+      const match = matchFastMoneyAnswer(fm, input.value);
       score.value = duplicate ? "0" : (match?.points ?? "");
       recalcFastMoneyTotals();
     }
