@@ -804,6 +804,21 @@
       #fmPrevQuestion { position: static; }
     }
     #fmQuestionNav[hidden], .fm-row[hidden] { display: none; }
+      .winner-breakdown {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 0 20px;
+    }
+    .winner-breakdown span {
+      padding: 8px 12px;
+      border: 1px solid #ffd477;
+      border-radius: 999px;
+      background: #101a32;
+    }
+    .winner-breakdown strong { margin-left: 6px; color: #ffdb86; }
   </style>
 </head>
 <body>
@@ -995,7 +1010,11 @@
   <dialog id="winnerScreen" class="winner-screen" aria-labelledby="winnerTitle">
     <div id="winnerConfetti" class="winner-confetti" aria-hidden="true"></div>
     <h2 id="winnerTitle">Fast Money Winners!</h2>
-    <p><span id="winnerScore"></span> points</p>
+    <p><span id="winnerScore"></span> combined points</p>
+    <div class="winner-breakdown">
+      <span>Player 1 <strong id="winnerScore1"></strong></span>
+      <span>Player 2 <strong id="winnerScore2"></strong></span>
+    </div>
     <form method="dialog"><button class="btn btn-skip">Back to scores</button></form>
   </dialog>
 
@@ -2107,6 +2126,8 @@
       if (total <= 200) return;
 
       document.getElementById("winnerScore").textContent = total;
+      document.getElementById("winnerScore1").textContent = document.getElementById("fmTotal1").textContent;
+      document.getElementById("winnerScore2").textContent = document.getElementById("fmTotal2").textContent;
       const confetti = document.getElementById("winnerConfetti");
       const colors = ["#ffd477", "#fff3cf", "#65d5ec", "#f18aad", "#98e4b4"];
       const pieces = Array.from({ length: 46 }, (_, index) => {
