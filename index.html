@@ -2380,9 +2380,14 @@
     // Hide / show Player 1 answers
     document.getElementById("fmHideP1").addEventListener("click", () => {
       document.body.classList.add("fm-hide-p1");
+      stopFastMoneyTimer();
+      fmQuestions.hidden = true;
+      fmQuestionNav.hidden = true;
     });
     document.getElementById("fmShowP1").addEventListener("click", () => {
       document.body.classList.remove("fm-hide-p1");
+      fmQuestions.hidden = false;
+      fmQuestionNav.hidden = false;
     });
 
     // ---- Mode switching (Board vs Fast Money) ----
