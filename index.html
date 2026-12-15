@@ -782,7 +782,27 @@
     .fm-timers { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
     .fm-clock { display:flex; align-items:center; gap:6px; }
     .fm-clock [role="timer"] { font-weight:800; font-variant-numeric:tabular-nums; min-width:2.5em; }
-      #fmQuestionNav { margin: 8px 0; }
+      #fmQuestionNav {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 10px 0;
+      min-height: 44px;
+    }
+    #fmPrevQuestion { position: absolute; left: 0; z-index: 1; }
+    #fmNextQuestion {
+      background: linear-gradient(#168347, #096233);
+      color: white;
+      min-height: 44px;
+      padding-inline: 22px;
+      font-size: 1rem;
+    }
+    #fmNextQuestion:disabled { opacity: .5; }
+    @media (max-width: 540px) {
+      #fmQuestionNav { flex-direction: column-reverse; gap: 6px; }
+      #fmPrevQuestion { position: static; }
+    }
     #fmQuestionNav[hidden], .fm-row[hidden] { display: none; }
   </style>
 </head>
