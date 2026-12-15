@@ -819,6 +819,15 @@
       background: #101a32;
     }
     .winner-breakdown strong { margin-left: 6px; color: #ffdb86; }
+    .fm-duplicate {
+      color: #441216;
+      background: #ffe0c6;
+      border-radius: 6px;
+      margin-top: 5px;
+      padding: 4px 8px;
+      font-weight: 800;
+    }
+    body.fm-revealing .fm-duplicate { display: none; }
   </style>
 </head>
 <body>
@@ -1011,6 +1020,7 @@
     <div id="winnerConfetti" class="winner-confetti" aria-hidden="true"></div>
     <h2 id="winnerTitle">Fast Money Winners!</h2>
     <p><span id="winnerScore"></span> combined points</p>
+    <div id="fastMoneyConsolation" hidden></div>
     <div class="winner-breakdown">
       <span>Player 1 <strong id="winnerScore1"></strong></span>
       <span>Player 2 <strong id="winnerScore2"></strong></span>
@@ -2017,29 +2027,28 @@
       document.getElementById("fmCombinedTotal").hidden = !complete;
     }
 
-    function autoScoreForInput(ansInput) {
-      const fmIndex = parseInt(ansInput.dataset.fmIndex, 10);
-      const player = ansInput.dataset.player;
-      const fm = FAST_MONEY[fmIndex];
-      if (!fm || !fm.answers) return;
+    function normalizeFastMoneyAnswer(answer) {
+      return answer.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    }
 
-      const text = ansInput.value.trim().toLowerCase();
-      if (!text) return;
-
-      const match = fm.answers.find(
-        a => a.text.toLowerCase() === text
+    function isFastMoneyDuplicate(input) {
+      if (input.dataset.player !== "2") return false;
+      const first = document.querySelector(
+        '.fm-answer[data-player="1"][data-fm-index="' + input.dataset.fmIndex + '"]'
       );
-      if (!match) {
-        // No match: don't overwrite any existing manual score
-        return;
-      }
+      const answer = normalizeFastMoneyAnswer(input.value);
+      return Boolean(first && answer && answer === normalizeFastMoneyAnswer(first.value));
+    }
 
-      const scoreInput = ansInput.parentElement.querySelector(
-        '.fm-score[data-player="' + player + '"]'
-      );
-      if (!scoreInput) return;
+    function autoScoreForInput(input) {
+      const fm = FAST_MONEY[Number(input.dataset.fmIndex)];
+      const score = input.parentElement.querySelector(".fm-score");
+      const duplicate = isFastMoneyDuplicate(input);
+      input.parentElement.querySelector(".fm-duplicate").hidden = !duplicate;
 
-      scoreInput.value = match.points;
+      const answer = normalizeFastMoneyAnswer(input.value);
+      const match = fm.answers.find(entry => normalizeFastMoneyAnswer(entry.text) === answer);
+      score.value = duplicate ? "0" : (match?.points ?? "");
       recalcFastMoneyTotals();
     }
 
@@ -2086,6 +2095,12 @@
           cell.appendChild(label);
           cell.appendChild(ans);
           cell.appendChild(pts);
+          const duplicateNotice = document.createElement("div");
+          duplicateNotice.className = "fm-duplicate";
+          duplicateNotice.setAttribute("role", "status");
+          duplicateNotice.textContent = "Duplicate answer. Try again!";
+          duplicateNotice.hidden = true;
+          cell.appendChild(duplicateNotice);
           return cell;
         }
 
@@ -2123,14 +2138,19 @@
 
     function celebrateFastMoney() {
       const total = Number(document.getElementById("fmTotalCombined").textContent);
-      if (total <= 200) return;
+      const won = total >= 200;
+      document.getElementById("winnerTitle").textContent = won ? "Fast Money Winners!" : "Great teamwork!";
+      const consolation = document.getElementById("fastMoneyConsolation");
+      consolation.hidden = won;
+      consolation.textContent = "You gave it a good run! " + (200 - total) + " points shy of 200.";
 
       document.getElementById("winnerScore").textContent = total;
       document.getElementById("winnerScore1").textContent = document.getElementById("fmTotal1").textContent;
       document.getElementById("winnerScore2").textContent = document.getElementById("fmTotal2").textContent;
       const confetti = document.getElementById("winnerConfetti");
+      confetti.hidden = !won;
       const colors = ["#ffd477", "#fff3cf", "#65d5ec", "#f18aad", "#98e4b4"];
-      const pieces = Array.from({ length: 46 }, (_, index) => {
+      const pieces = Array.from({ length: won ? 46 : 0 }, (_, index) => {
         const piece = document.createElement("span");
         piece.style.left = ((index * 37) % 100) + "%";
         piece.style.backgroundColor = colors[index % colors.length];
@@ -2145,6 +2165,11 @@
 
     revealNextButton.addEventListener("click", () => {
       if (!fastMoneyReveals) {
+        document.querySelectorAll('.fm-answer[data-player="2"]').forEach(input => {
+          if (isFastMoneyDuplicate(input)) {
+            input.parentElement.querySelector(".fm-score").value = "0";
+          }
+        });
         const scoreFields = [...document.querySelectorAll(".fm-score")];
         scoreFields.forEach(field => {
           if (field.value === "") field.value = "0";
@@ -2195,6 +2220,7 @@
     document.getElementById("fmReset").addEventListener("click", () => {
       document.querySelectorAll(".fm-answer").forEach(i => (i.value = ""));
       document.querySelectorAll(".fm-score").forEach(i => (i.value = ""));
+      document.querySelectorAll(".fm-duplicate").forEach(notice => { notice.hidden = true; });
       document.body.classList.remove("fm-hide-p1");
       editFastMoney();
     });
