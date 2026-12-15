@@ -831,6 +831,35 @@
     body.fm-revealing .fm-duplicate,
     body.fm-revealing .fm-duplicate-button { display: none; }
     #winnerScreen.fast-money-consolation h2 { animation: none; }
+    body.fast-money-mode .content > .panel { display: none; }
+    body.fast-money-mode .left-column { width:100%; max-width:1200px; min-width:0; }
+    #boardFast .fm-title { font-size:clamp(24px, 3.6vw, 38px); }
+    #boardFast .fm-totals-row { gap:10px 24px; font-size:clamp(14px, 1.7vw, 19px); }
+    #boardFast .fm-total span { font-size:clamp(21px, 3vw, 32px); }
+    #boardFast .fm-row { padding:clamp(10px, 2vw, 24px); border-radius:16px; }
+    #boardFast .fm-q { font-size:clamp(19px, 3.1vw, 34px); margin-bottom:12px; line-height:1.2; }
+    #boardFast .fm-col-label { font-size:clamp(13px, 1.6vw, 17px); margin-bottom:6px; }
+    #boardFast .fm-answer, #boardFast .fm-score {
+      font-size:clamp(17px, 2.6vw, 29px);
+      min-height:46px;
+      padding:7px 11px;
+    }
+    body.fm-revealing #boardFast .fm-answer, body.fm-revealing #boardFast .fm-score {
+      font-size:clamp(21px, 3.6vw, 42px);
+    }
+    #fmRevealNext {
+      background:linear-gradient(#168347, #096233);
+      min-height:44px;
+      padding-inline:20px;
+      font-size:clamp(16px, 2vw, 22px);
+    }
+    #fmRevealNext:disabled { opacity:.65; }
+    #fmBackToBoard { margin-left:auto; }
+    @media (max-width:540px) {
+      #boardFast { padding:6px; }
+      #boardFast .fm-inner { padding:10px; }
+      #boardFast .fm-cell { min-width:0; }
+    }
   </style>
 </head>
 <body>
@@ -957,6 +986,7 @@
             <button class="btn btn-skip" id="fmRevealNext">Start one-at-a-time reveal</button>
             <button class="btn btn-skip" id="fmEditScores" hidden>Edit answers</button>
             <button class="btn btn-reset" id="fmReset">Reset Fast Money</button>
+            <button class="btn btn-nav" id="fmBackToBoard">Back to board</button>
           </div>
         </div>
       </div>
@@ -2346,6 +2376,7 @@
     const btnModeFast = document.getElementById("btnModeFast");
 
     function setMode(mode) {
+      document.body.classList.toggle("fast-money-mode", mode === "fast");
       if (mode === "board") {
         stopFastMoneyTimer();
         boardNormalEl.style.display = "";
@@ -2361,6 +2392,7 @@
     }
 
     btnModeBoard.addEventListener("click", () => setMode("board"));
+    document.getElementById("fmBackToBoard").addEventListener("click", () => setMode("board"));
     btnModeFast.addEventListener("click", () => setMode("fast"));
 
     // ---- Init ----
