@@ -2145,11 +2145,17 @@
 
     revealNextButton.addEventListener("click", () => {
       if (!fastMoneyReveals) {
+        const scoreFields = [...document.querySelectorAll(".fm-score")];
+        scoreFields.forEach(field => {
+          if (field.value === "") field.value = "0";
+        });
         if (!fastMoneyScored()) {
-          revealStatus.textContent = "Fill all ten point boxes first. Use 0 for an answer that earned no points.";
+          revealStatus.textContent = "Use a whole number of zero or more in each point box.";
           revealStatus.hidden = false;
           return;
         }
+        stopFastMoneyTimer();
+        fmQuestions.hidden = false;
         fastMoneyReveals = [
           ...document.querySelectorAll(".fm-cell-p1"),
           ...document.querySelectorAll(".fm-cell-p2")
