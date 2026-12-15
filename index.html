@@ -782,6 +782,8 @@
     .fm-timers { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
     .fm-clock { display:flex; align-items:center; gap:6px; }
     .fm-clock [role="timer"] { font-weight:800; font-variant-numeric:tabular-nums; min-width:2.5em; }
+      #fmQuestionNav { margin: 8px 0; }
+    #fmQuestionNav[hidden], .fm-row[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -898,6 +900,10 @@
           </div>
           <p id="fmRevealStatus" role="status" hidden></p>
           <div id="fmQuestions" hidden></div>
+          <div class="buttons-row" id="fmQuestionNav" hidden>
+            <button class="btn btn-skip" id="fmPrevQuestion">Previous question</button>
+            <button class="btn btn-skip" id="fmNextQuestion">Next question</button>
+          </div>
           <div class="buttons-row" style="margin-top:10px;">
             <button class="btn btn-skip" id="fmHideP1">Hide P1 answers</button>
             <button class="btn btn-skip" id="fmShowP1">Show P1 answers</button>
@@ -2059,6 +2065,7 @@
       revealNextButton.textContent = "Start one-at-a-time reveal";
       editScoresButton.hidden = true;
       revealStatus.hidden = true;
+      fmQuestionNav.hidden = fmQuestions.hidden;
       recalcFastMoneyTotals();
     }
 
@@ -2106,11 +2113,14 @@
         document.body.classList.add("fm-revealing");
         editScoresButton.hidden = false;
         revealStatus.hidden = true;
+        fmQuestionNav.hidden = true;
+        showFastMoneyQuestion(0);
         labelNextReveal();
         recalcFastMoneyTotals();
         return;
       }
 
+      showFastMoneyQuestion(nextReveal % FAST_MONEY.length);
       const cell = fastMoneyReveals[nextReveal++];
       cell.classList.add("fm-revealed");
       if (Number(cell.querySelector(".fm-score").value) > 0) playDing();
@@ -2120,6 +2130,7 @@
       if (nextReveal === fastMoneyReveals.length) {
         revealNextButton.textContent = "All answers revealed";
         revealNextButton.disabled = true;
+        fmQuestionNav.hidden = false;
         celebrateFastMoney();
       } else {
         labelNextReveal();
@@ -2136,6 +2147,22 @@
 
     let timerInterval;
     const fmQuestions = document.getElementById("fmQuestions");
+    const fmQuestionNav = document.getElementById("fmQuestionNav");
+    const fmPrevQuestion = document.getElementById("fmPrevQuestion");
+    const fmNextQuestion = document.getElementById("fmNextQuestion");
+    let currentFastMoneyQuestion = 0;
+
+    function showFastMoneyQuestion(index) {
+      currentFastMoneyQuestion = Math.max(0, Math.min(index, FAST_MONEY.length - 1));
+      [...fmQuestions.children].forEach((row, question) => {
+        row.hidden = question !== currentFastMoneyQuestion;
+      });
+      fmPrevQuestion.disabled = currentFastMoneyQuestion === 0;
+      fmNextQuestion.disabled = currentFastMoneyQuestion === FAST_MONEY.length - 1;
+    }
+
+    fmPrevQuestion.addEventListener("click", () => showFastMoneyQuestion(currentFastMoneyQuestion - 1));
+    fmNextQuestion.addEventListener("click", () => showFastMoneyQuestion(currentFastMoneyQuestion + 1));
     const playerTimers = [30, 35].map((seconds, index) => ({
       seconds,
       display: document.getElementById("fmTimer" + (index + 1)),
@@ -2162,7 +2189,9 @@
       stopBgMusic();
       setTimerDisplay(timer, timer.seconds);
       document.body.classList.toggle("fm-hide-p1", player === 1);
+      showFastMoneyQuestion(0);
       fmQuestions.hidden = false;
+      fmQuestionNav.hidden = false;
       playerTimers.forEach(item => { item.button.disabled = true; });
       const deadline = Date.now() + timer.seconds * 1000;
       timerInterval = setInterval(() => {
@@ -2182,6 +2211,7 @@
     document.getElementById("fmReset").addEventListener("click", () => {
       resetTimers();
       fmQuestions.hidden = true;
+      fmQuestionNav.hidden = true;
     });
 
     // Hide / show Player 1 answers
